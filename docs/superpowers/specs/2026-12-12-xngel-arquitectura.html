@@ -1,0 +1,88 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Xngel · arquitectura técnica</title><style>
+:root{--bg:#0f1115;--card:#171a21;--line:#2a2f3a;--txt:#e7e9ee;--mut:#9aa3b2;--blue:#4da3ff;--green:#3ecf8e;--orange:#ff9f43;--violet:#b48cff;--gray:#7c8696}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.42 "Segoe UI",system-ui,sans-serif;padding:22px}
+h1{font-size:19px;margin:0 0 2px}.sub{color:var(--mut);margin:0 0 16px}
+h2{font-size:14px;margin:20px 0 8px;color:#cfd5df}
+.grid{display:grid;grid-template-columns:1fr 2.2fr 1.2fr;gap:12px;align-items:start}
+.col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.col h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.m{border:1px solid var(--line);border-left:3px solid var(--c,var(--gray));border-radius:7px;padding:6px 8px;margin:6px 0;background:#12151b}
+.m b{display:block;font-size:12.5px}.m span{color:var(--mut);font-size:11.8px}
+.group{border:1px dashed var(--line);border-radius:10px;padding:6px 8px;margin:8px 0}
+.group>.gt{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.step{flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:12px;position:relative}
+.step .n{display:inline-block;width:18px;height:18px;border-radius:50%;background:#26304a;color:var(--blue);text-align:center;font-weight:700;font-size:11px;line-height:18px;margin-right:4px}
+.procs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.proc{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:8px 10px}
+.proc b{display:block}.proc span{color:var(--mut);font-size:12px}
+.plans{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.plan{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:8px 10px;font-size:12px}
+.plan b{display:block;font-size:12.5px;margin-bottom:4px}
+.plan ul{margin:0;padding-left:16px;color:#cdd3dd}.plan li{margin:2px 0}
+.tag{display:inline-block;font-size:10.5px;border:1px solid var(--c);color:var(--c);border-radius:99px;padding:0 7px;margin-bottom:4px}
+code{font-family:Consolas,monospace;font-size:11.5px;color:#cfe3ff}
+.note{color:var(--mut);font-size:12px;margin-top:8px}
+</style></head><body>
+<h1>Xngel · arquitectura técnica</h1>
+<p class="sub">Rust 1.98.1 · Windows 10/11 x64 · modo usuario, como administrador · Slint en el plan 4 · GPL-3.0</p>
+
+<div class="grid">
+ <div class="col"><h3>Fuentes externas</h3>
+  <div class="m"><b>YARA Forge · GitHub releases</b><span>yara-forge-rules-core.zip, SHA-256 por digest del asset</span></div><div class="m"><b>SigmaHQ · GitHub releases</b><span>sigma_core.zip, solo reglas de Windows</span></div><div class="m"><b>VirusTotal API v3</b><span>GET /files/{sha256} · 4/min · 500/día · clave en el Administrador de credenciales</span></div><div class="m"><b>Releases del propio repo</b><span>plan 4: instalador + SHA-256, actualización sola</span></div>
+ </div>
+ <div class="col"><h3>Crate xngel (planes 1 y 2)</h3>
+  <div class="group"><div class="gt">Entrada</div><div class="two">
+   <div class="m" style="--c:var(--blue)"><b>main · clap</b><span>revisar · blindar · restaurar · reglas · virustotal</span></div>
+   <div class="m" style="--c:var(--violet)"><b>ui · Slint</b><span>plan 4, misma lógica debajo</span></div></div></div>
+  <div class="group"><div class="gt">Núcleo</div><div class="two">
+   <div class="m"><b>config</b><span>única fuente de rutas y ajustes</span></div>
+   <div class="m"><b>rules::yara · rules::sigma</b><span>bajar, verificar, compilar, <code>Rules::serialize</code></span></div>
+   <div class="m"><b>findings</b><span>un modelo: tipo, severidad, qué, dónde, por qué, regla (autor, licencia)</span></div>
+   <div class="m"><b>report</b><span>HTML con askama · JSON con serde</span></div></div></div>
+  <div class="group"><div class="gt">Detectores</div><div class="two">
+   <div class="m" style="--c:var(--blue)"><b>scan::files</b><span>yara_x::Scanner por hilo · rápida o completa · tope de tamaño</span></div>
+   <div class="m" style="--c:var(--blue)"><b>startup</b><span>Run, Winlogon, IFEO, tareas XML, servicios, WMI subscription</span></div>
+   <div class="m" style="--c:var(--blue)"><b>trust</b><span>WinVerifyTrust: firma propia y por catálogo</span></div>
+   <div class="m" style="--c:var(--blue)"><b>events</b><span>EvtQuery/EvtRender → campos Sigma → sigma-rust</span></div>
+   <div class="m" style="--c:var(--blue)"><b>virustotal</b><span>cola 4/min · caché 7 días · nunca sube archivos</span></div>
+   <div class="m" style="--c:var(--blue)"><b>system</b><span>PC, Windows, SecurityCenter2, Defender, Smart App Control</span></div>
+   <div class="m" style="--c:var(--green)"><b>browser</b><span>estado + blindar/restaurar: DNS Quad9, políticas Chrome y Edge</span></div>
+   <div class="m" style="--c:var(--gray)"><b>memory</b><span>plan 3: ReadProcessMemory → blocks::Scanner, reglas sin módulos</span></div></div></div>
+  <div class="m" style="--c:var(--gray)"><b>windows 0.101 · wmi 0.18 · evtx 0.17</b><span>la única capa que habla con Windows; lo demás se prueba sin Windows</span></div>
+ </div>
+ <div class="col"><h3>Disco y salida</h3>
+  <div class="m"><b>%ProgramData%\\&lt;Nombre&gt;\\</b><span>solo Administradores y SYSTEM</span></div><div class="m"><b>rules\\</b><span>paquetes y reglas compiladas</span></div><div class="m"><b>reports\\</b><span>informe .html + .json por revisión</span></div><div class="m"><b>virustotal-cache.json</b><span>resultados por hash</span></div><div class="m"><b>blindaje-backup.json</b><span>valores previos para restaurar</span></div><div class="m"><b>config.toml</b><span>ajustes</span></div><div class="m"><b>--salida</b><span>copia del informe al USB</span></div><div class="m"><b>Código de salida</b><span>0 limpio · 1 hallazgos · 2 algo sin revisar</span></div>
+ </div>
+</div>
+
+<h2>Flujo de revisar</h2>
+<div class="flow">
+ <div class="step"><span class="n">1</span>¿Administrador? Si no, sale con motivo</div>
+ <div class="step"><span class="n">2</span>Lee config</div>
+ <div class="step"><span class="n">3</span>Reglas: caché o última release, verificadas</div>
+ <div class="step"><span class="n">4</span>Detectores en paralelo, prioridad baja</div>
+ <div class="step"><span class="n">5</span>Sospechosos → VirusTotal por hash</div>
+ <div class="step"><span class="n">6</span>Hallazgos con severidad y autor de la regla</div>
+ <div class="step"><span class="n">7</span>Informe HTML + JSON, se abre solo</div>
+</div>
+
+<h2>Procesos en el plan 5 (workspace)</h2>
+<div class="procs">
+ <div class="proc" style="--c:var(--blue)"><b>core</b><span>biblioteca: reglas, detectores, hallazgos, informe, cuarentena</span></div>
+ <div class="proc" style="--c:var(--violet)"><b>app</b><span>consola + ventana Slint + aviso en la bandeja (tray-icon, toast)</span></div>
+ <div class="proc" style="--c:var(--orange)"><b>guard · servicio LocalSystem</b><span>Descargas (notify) · procesos nuevos (ETW, respaldo WMI) · cuarentena · tubería con nombre hacia app</span></div>
+ <div class="proc" style="--c:var(--gray)"><b>amsi · DLL</b><span>proveedor AMSI experimental, firmado con certificado propio</span></div>
+</div>
+
+<h2>Planes</h2>
+<div class="plans">
+ <div class="plan" style="--c:var(--blue)"><span class="tag">Primero</span><b>1 · Archivos e informe</b><ul><li>Repo, licencia, esqueleto, admin</li><li>Reglas YARA Forge core</li><li>Revisión rápida y completa</li><li>Informe HTML y JSON</li><li>.exe firmado y portátil, smoke en 2 PCs</li></ul></div>
+ <div class="plan" style="--c:var(--blue)"><span class="tag">Primero</span><b>2 · Arranque, eventos, navegador</b><ul><li>Firmas (WinVerifyTrust + catálogo)</li><li>Arranque y WMI</li><li>VirusTotal por hash</li><li>Eventos con Sigma (probar sigma-rust)</li><li>Estado del navegador, blindar y restaurar</li></ul></div>
+ <div class="plan" style="--c:var(--gray)"><b>3 · Memoria</b><ul><li>Regiones ejecutables por proceso</li><li>blocks::Scanner</li><li>Reglas sin módulos</li><li>Lista de lo no revisado</li></ul></div>
+ <div class="plan" style="--c:var(--violet)"><b>4 · Interfaz y actualización</b><ul><li>Maquetas para aprobar</li><li>Ventana Slint</li><li>Inno Setup para toda la PC</li><li>Actualización sola con SHA-256</li><li>Reglas al día al abrir</li></ul></div>
+ <div class="plan" style="--c:var(--orange)"><b>5 · Protección</b><ul><li>Workspace y servicio</li><li>Descargas a cuarentena</li><li>Procesos que coinciden, se cierran</li><li>Aviso en la bandeja</li><li>AMSI experimental</li></ul></div>
+</div>
+<p class="note">Licencia GPL-3.0-only (Slint bajo GPL-3). Reglas: autor y licencia visibles en cada hallazgo; se bajan en cada PC y no van en el instalador.</p>
+</body></html>
