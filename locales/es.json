@@ -1,0 +1,12 @@
+{
+  "_version": 1,
+  "cli": {
+    "about": "Revisa la PC con reglas YARA y deja un informe en HTML y JSON",
+    "scan": "Revisa los archivos de la PC",
+    "full": "Revisa todos los discos fijos, no solo las carpetas de riesgo",
+    "path": "Revisa solo esta carpeta (se puede repetir)",
+    "out": "Copia el informe también a esta carpeta",
+    "noOpen": "No abre el informe al terminar",
+    "rules": "Baja ahora las reglas al día"
+  }
+}

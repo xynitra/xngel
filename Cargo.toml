@@ -1,0 +1,20 @@
+[package]
+name = "xngel"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "GPL-3.0-only"
+description = "Reviews Windows PCs with YARA rules and leaves an HTML and JSON report"
+repository = "https://github.com/xynitra/xngel"
+
+[[bin]]
+name = "xngel"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+rust-i18n = "4.2.4"
+
+[build-dependencies]
+embed-manifest = "1.5.1"
