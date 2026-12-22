@@ -12,5 +12,10 @@
   "findings": {
     "yaraReason": "El archivo coincide con una regla YARA que describe malware o herramientas de ataque",
     "yaraAction": "Revisa de dónde vino el archivo y pásale el antivirus; si no lo reconoces, bórralo o ponlo en cuarentena"
+  },
+  "rules": {
+    "current": "Reglas al día: %{release}",
+    "stale": "No se pudieron actualizar las reglas; se usan las de %{release}. Motivo: %{reason}",
+    "unavailable": "No hay reglas para revisar archivos. Motivo: %{reason}"
   }
 }
