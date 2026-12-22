@@ -1,0 +1,7 @@
+{
+  "perProfile": ["Downloads", "Desktop", "OneDrive*/Desktop", "OneDrive*/Escritorio", "AppData/Roaming", "AppData/Local"],
+  "global": ["%ProgramData%", "%SystemRoot%/Temp", "%PUBLIC%"],
+  "skipProfiles": ["Default", "Default User", "All Users", "Public"],
+  "skipDirNames": ["Cache", "Code Cache", "GPUCache", "cache2", "CacheStorage", "ShaderCache", "DawnCache", "GrShaderCache", "DawnGraphiteCache", "DawnWebGPUCache"],
+  "skipPaths": ["%ProgramData%/Microsoft/Windows Defender", "%ProgramData%/ESET"]
+}
