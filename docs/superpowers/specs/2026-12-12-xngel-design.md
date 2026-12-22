@@ -239,7 +239,7 @@ Cada plan se escribe con superpowers:writing-plans cuando el anterior está cerr
 | Quad9 | Servicio gratis | Nada |
 | VirusTotal API pública | Términos de VirusTotal | Solo uso no comercial |
 
-Pendiente de leer: la licencia propia de Volexity. Si pide algo raro, se excluyen esas reglas.
+Leída el 22-dic: la licencia de Volexity es BSD-2-Clause. Como las reglas no se redistribuyen (cada PC las baja), alcanza con nombrar autor y licencia en el informe.
 
 ## 10. Riesgos
 
