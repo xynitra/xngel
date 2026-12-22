@@ -8,5 +8,9 @@
     "out": "Copia el informe también a esta carpeta",
     "noOpen": "No abre el informe al terminar",
     "rules": "Baja ahora las reglas al día"
+  },
+  "findings": {
+    "yaraReason": "El archivo coincide con una regla YARA que describe malware o herramientas de ataque",
+    "yaraAction": "Revisa de dónde vino el archivo y pásale el antivirus; si no lo reconoces, bórralo o ponlo en cuarentena"
   }
 }

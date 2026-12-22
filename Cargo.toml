@@ -15,8 +15,10 @@ test = false
 [dependencies]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
+hex = "0.4.3"
 rust-i18n = "4.2.4"
 serde = { version = "1.0.230", features = ["derive"] }
+sha2 = "0.11.3"
 toml = "1.2.3"
 windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Environment"] }
 

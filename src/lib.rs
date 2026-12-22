@@ -2,6 +2,7 @@ rust_i18n::i18n!("locales", fallback = "es");
 
 pub mod cli;
 pub mod config;
+pub mod findings;
 
 use clap::Parser;
 
