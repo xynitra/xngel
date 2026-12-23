@@ -85,7 +85,7 @@ pub fn fixed_drives() -> Vec<PathBuf> {
 
 fn finish(spec: &TargetSpec, roots: Vec<PathBuf>, expand: &dyn Fn(&str) -> PathBuf, data_dir: &Path) -> ScanTargets {
     ScanTargets {
-        roots: prune_nested(roots),
+        roots: prune_nested(roots.into_iter().map(|root| root.components().collect()).collect()),
         skip_dir_names: spec.skip_dir_names.clone(),
         skip_paths: spec.skip_paths.iter().map(|p| expand(p)).chain([data_dir.to_path_buf()]).collect(),
     }
@@ -145,6 +145,14 @@ mod tests {
         assert!(t.roots.contains(&ana.join("Downloads")) && t.roots.contains(&ana.join("OneDrive - Personal").join("Escritorio")));
         assert!(t.roots.contains(&ana.join("AppData").join("Local")) && !t.roots.contains(&ana.join("AppData/Local/Temp")));
         assert!(!t.roots.iter().any(|r| r.starts_with(users.join("Default"))));
+    }
+
+    #[test]
+    fn roots_use_backslashes() {
+        let d = tempdir().unwrap();
+        let expand = |s: &str| PathBuf::from(s);
+        let t = custom(&target_spec(), vec![PathBuf::from("C:/Windows/Temp")], &expand, d.path());
+        assert_eq!(t.roots[0].to_str(), Some(r"C:\Windows\Temp"));
     }
 
     #[test]
