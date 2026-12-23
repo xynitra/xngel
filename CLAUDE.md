@@ -9,6 +9,8 @@ Revisor de PCs con Windows en Rust, de Diego y Jahir (organización xynitra). Re
 - `src/main.rs` solo llama a `xngel::run()`; toda la lógica y las pruebas viven en la biblioteca (`src/lib.rs` y sus módulos).
 - Textos para el usuario: `locales/es.json`, con `t!` de rust-i18n.
 - Listas de referencia: `data/*.json`.
+- Logo e ícono: `assets/` (guía en `assets/logo/GUIA.md`); el ícono entra al .exe desde `build.rs`.
+- Scripts: `scripts/smoke.ps1` (prueba real como administrador), `scripts/new-cert.ps1` y `scripts/release.ps1` (firma y ZIP).
 
 ## Reglas
 
@@ -26,3 +28,4 @@ Revisor de PCs con Windows en Rust, de Diego y Jahir (organización xynitra). Re
 
 - `cargo test`: todas las pruebas, sin elevar.
 - `cargo build --release`: el .exe pide administrador al abrirse.
+- `cargo about generate about.hbs -o dist/THIRD-PARTY-LICENSES.html`: licencias de las bibliotecas; una licencia que no está en `about.toml` hace fallar el comando.
