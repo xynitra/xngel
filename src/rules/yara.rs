@@ -8,6 +8,7 @@ use std::{
 use anyhow::{Context, bail};
 use jiff::{SignedDuration, Timestamp};
 use reqwest::{blocking::Client, header::ACCEPT};
+use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use yara_x::MetaValue;
@@ -35,6 +36,15 @@ pub enum RulesStatus {
 }
 
 impl RulesStatus {
+    pub fn message(&self) -> String {
+        match self {
+            RulesStatus::Current { release } => t!("rules.current", release = release),
+            RulesStatus::Stale { release, reason } => t!("rules.stale", release = release, reason = reason),
+            RulesStatus::Unavailable { reason } => t!("rules.unavailable", reason = reason),
+        }
+        .into_owned()
+    }
+
     pub fn exit_code(&self) -> u8 {
         match self {
             RulesStatus::Current { .. } => 0,
@@ -285,6 +295,12 @@ mod tests {
         let bytes = fs::read(d.path().join("core.bin")).unwrap();
         assert!(!bytes.windows(22).any(|w| w == b"XNGEL-TEST-MARKER-7f3c"));
         assert!(load_cached(d.path()).is_ok());
+    }
+
+    #[test]
+    fn status_message_names_release() {
+        assert!(RulesStatus::Current { release: "20261220".into() }.message().contains("20261220"));
+        assert!(RulesStatus::Stale { release: "20261220".into(), reason: "offline".into() }.message().contains("offline"));
     }
 
     #[test]

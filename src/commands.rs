@@ -1,16 +1,10 @@
-use rust_i18n::t;
-
-use crate::{
-    config::Config,
-    rules::yara::{self, RulesStatus},
-};
+use crate::{config::Config, rules::yara};
 
 pub fn rules(cfg: &Config) -> u8 {
-    let loaded = yara::ensure(cfg, true);
-    match &loaded.status {
-        RulesStatus::Current { release } => println!("{}", t!("rules.current", release = release)),
-        RulesStatus::Stale { release, reason } => eprintln!("{}", t!("rules.stale", release = release, reason = reason)),
-        RulesStatus::Unavailable { reason } => eprintln!("{}", t!("rules.unavailable", reason = reason)),
+    let status = yara::ensure(cfg, true).status;
+    match status.exit_code() {
+        0 => println!("{}", status.message()),
+        _ => eprintln!("{}", status.message()),
     }
-    loaded.status.exit_code()
+    status.exit_code()
 }

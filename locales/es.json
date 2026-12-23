@@ -19,8 +19,61 @@
     "unavailable": "No hay reglas para revisar archivos. Motivo: %{reason}"
   },
   "report": {
+    "title": "Informe de Xngel",
+    "summary": "Resumen",
+    "pc": "PC",
+    "windows": "Windows",
+    "windowsValue": "%{product} %{version}, build %{build}",
+    "antivirus": "Antivirus",
+    "antivirusUnknown": "No se pudo leer el Centro de seguridad de Windows",
+    "antivirusNone": "No hay ningún antivirus registrado",
+    "enabled": "activo",
+    "disabled": "desactivado",
+    "upToDate": "al día",
+    "outdated": "desactualizado",
+    "smartAppControl": "Smart App Control",
+    "sac": {
+      "off": "Apagado",
+      "on": "Encendido: apágalo mientras dure el mantenimiento",
+      "evaluation": "En evaluación",
+      "unknown": "No se pudo leer"
+    },
+    "rules": "Reglas YARA",
+    "mode": "Modo",
+    "modes": {
+      "quick": "Rápido (carpetas de riesgo)",
+      "full": "Completo (todos los discos fijos)",
+      "custom": "Carpetas elegidas"
+    },
+    "roots": "Carpetas revisadas",
+    "duration": "Duración",
+    "durationValue": "%{minutes} min %{seconds} s",
+    "scanned": "Archivos revisados",
+    "findings": "Hallazgos",
+    "noFindings": "No se encontró nada.",
+    "severity": {
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja",
+      "info": "Informativa"
+    },
+    "path": "Ruta",
+    "sha256": "SHA-256",
+    "why": "Por qué",
+    "action": "Qué hacer",
+    "author": "Autor",
+    "license": "Licencia",
+    "noLicense": "Licencia no indicada",
+    "source": "Fuente",
+    "notCheckedTitle": "No se pudo revisar",
     "notChecked": {
       "yara": "Archivos: no se revisaron porque no hay reglas YARA"
-    }
+    },
+    "skippedLarge": "Saltados por tamaño",
+    "cloudOnly": "Solo en la nube",
+    "unreadable": "No se pudieron leer",
+    "timedOut": "Tiempo agotado",
+    "rulesCredit": "Las reglas vienen de YARA Forge. Cada hallazgo indica el autor y la licencia de su regla.",
+    "generated": "Generado por Xngel %{version}"
   }
 }

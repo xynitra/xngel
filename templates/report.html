@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="{{ lang() }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t("report.title") }}: {{ report.machine.hostname }}</title>
+<style>
+:root {
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-text: #1c2128;
+  --color-muted: #59636e;
+  --color-border: #d1d9e0;
+  --color-link: #0a58b0;
+  --color-ok: #1a7f37;
+  --color-warn: #9a4d00;
+  --color-high: #b3261e;
+  --color-high-bg: #fdecea;
+  --color-medium: #9a4d00;
+  --color-medium-bg: #fff4e0;
+  --color-low: #0b57b5;
+  --color-low-bg: #e8f1fd;
+  --color-info: #4b5563;
+  --color-info-bg: #eef0f3;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --radius: 8px;
+  --border-accent: 4px;
+  --page-width: 960px;
+  --label-width: 200px;
+  --font-body: "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font: var(--text-md)/1.5 var(--font-body); }
+main { max-width: var(--page-width); margin: 0 auto; padding: var(--space-6) var(--space-4); }
+h1 { font-size: var(--text-xl); margin: 0 0 var(--space-1); }
+h2 { font-size: var(--text-lg); margin: 0 0 var(--space-4); }
+h3 { font-size: var(--text-md); margin: var(--space-5) 0 var(--space-3); padding: var(--space-1) var(--space-3); border-radius: var(--radius); display: inline-block; }
+h4 { font-size: var(--text-md); margin: 0 0 var(--space-1); font-family: var(--font-mono); }
+p { margin: 0 0 var(--space-3); }
+a { color: var(--color-link); word-break: break-all; }
+code { font-family: var(--font-mono); font-size: var(--text-sm); word-break: break-all; }
+ul { margin: 0; padding-left: var(--space-5); }
+.muted { color: var(--color-muted); }
+.ok { color: var(--color-ok); }
+.warn { color: var(--color-warn); font-weight: 600; }
+.page-head { margin-bottom: var(--space-5); }
+.notes { margin-bottom: var(--space-4); }
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-5); margin-bottom: var(--space-5); }
+.facts { display: grid; grid-template-columns: var(--label-width) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.facts dt { color: var(--color-muted); }
+.facts dd { margin: 0; }
+.finding { background: var(--color-surface); border: 1px solid var(--color-border); border-left-width: var(--border-accent); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-3); }
+.finding .facts { margin-top: var(--space-3); }
+.sev-high { color: var(--color-high); background: var(--color-high-bg); border-left-color: var(--color-high); }
+.sev-medium { color: var(--color-medium); background: var(--color-medium-bg); border-left-color: var(--color-medium); }
+.sev-low { color: var(--color-low); background: var(--color-low-bg); border-left-color: var(--color-low); }
+.sev-info { color: var(--color-info); background: var(--color-info-bg); border-left-color: var(--color-info); }
+.finding.sev-high, .finding.sev-medium, .finding.sev-low, .finding.sev-info { color: var(--color-text); background: var(--color-surface); }
+footer { font-size: var(--text-sm); }
+@media (max-width: 640px) { .facts { grid-template-columns: 1fr; gap: 0; } .facts dd { margin-bottom: var(--space-2); } }
+</style>
+</head>
+<body>
+<main>
+<header class="page-head">
+<h1>{{ t("report.title") }}</h1>
+<p class="muted">{{ report.machine.hostname }}, {{ started() }}</p>
+</header>
+
+<section class="panel">
+<h2>{{ t("report.summary") }}</h2>
+<dl class="facts">
+<dt>{{ t("report.pc") }}</dt><dd>{{ report.machine.hostname }}</dd>
+<dt>{{ t("report.windows") }}</dt><dd>{{ windows() }}</dd>
+<dt>{{ t("report.antivirus") }}</dt>
+<dd>{% if let Some(list) = report.machine.antivirus %}{% if list.is_empty() %}<span class="warn">{{ t("report.antivirusNone") }}</span>{% else %}<ul>{% for antivirus in list %}<li>{{ antivirus.name }}: <span class="{% if antivirus_ok(antivirus) %}ok{% else %}warn{% endif %}">{{ antivirus_state(antivirus) }}</span></li>{% endfor %}</ul>{% endif %}{% else %}<span class="muted">{{ t("report.antivirusUnknown") }}</span>{% endif %}</dd>
+<dt>{{ t("report.smartAppControl") }}</dt><dd{% if smart_app_control_on() %} class="warn"{% endif %}>{{ smart_app_control() }}</dd>
+<dt>{{ t("report.rules") }}</dt><dd class="{% if rules_ok() %}ok{% else %}warn{% endif %}">{{ report.rules.message() }}</dd>
+<dt>{{ t("report.mode") }}</dt><dd>{{ mode() }}</dd>
+<dt>{{ t("report.roots") }}</dt><dd><ul>{% for root in report.roots %}<li><code>{{ root }}</code></li>{% endfor %}</ul></dd>
+<dt>{{ t("report.duration") }}</dt><dd>{{ duration() }}</dd>
+<dt>{{ t("report.scanned") }}</dt><dd>{{ report.stats.scanned }}</dd>
+<dt>{{ t("report.findings") }}</dt><dd>{{ report.findings.len() }}</dd>
+</dl>
+</section>
+
+<section>
+<h2>{{ t("report.findings") }}</h2>
+{% if report.findings.is_empty() %}
+<p class="panel ok">{{ t("report.noFindings") }}</p>
+{% endif %}
+{% for group in groups() %}
+<h3 class="sev-{{ group.class }}">{{ group.label }} ({{ group.findings.len() }})</h3>
+{% for finding in group.findings %}
+<article class="finding sev-{{ group.class }}">
+{% if let Some(rule) = finding.rule %}
+<h4>{{ rule.name }}</h4>
+{% if let Some(description) = rule.description %}<p class="muted">{{ description }}</p>{% endif %}
+{% endif %}
+<dl class="facts">
+<dt>{{ t("report.path") }}</dt><dd><code>{{ finding.location }}</code></dd>
+{% if let Some(sha256) = finding.sha256 %}<dt>{{ t("report.sha256") }}</dt><dd><code>{{ sha256 }}</code></dd>{% endif %}
+<dt>{{ t("report.why") }}</dt><dd>{{ t(finding.reason_key.as_str()) }}</dd>
+<dt>{{ t("report.action") }}</dt><dd>{{ t(finding.action_key.as_str()) }}</dd>
+{% if let Some(rule) = finding.rule %}
+<dt>{{ t("report.author") }}</dt><dd>{{ rule.author }}</dd>
+<dt>{{ t("report.license") }}</dt><dd>{% if let Some(license) = rule.license %}{{ license }}{% else %}{{ t("report.noLicense") }}{% endif %}</dd>
+{% if let Some(url) = https(rule.source.as_deref()) %}<dt>{{ t("report.source") }}</dt><dd><a href="{{ url }}">{{ url }}</a></dd>{% endif %}
+{% endif %}
+</dl>
+</article>
+{% endfor %}
+{% endfor %}
+</section>
+
+<section class="panel">
+<h2>{{ t("report.notCheckedTitle") }}</h2>
+{% if !report.not_checked.is_empty() %}
+<ul class="warn notes">{% for item in report.not_checked %}<li>{{ t(item.area_key.as_str()) }}{% if !item.detail.is_empty() %}: {{ item.detail }}{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+<dl class="facts">
+<dt>{{ t("report.skippedLarge") }}</dt><dd>{{ report.stats.skipped_large }}</dd>
+<dt>{{ t("report.cloudOnly") }}</dt><dd>{{ report.stats.cloud_only }}</dd>
+<dt>{{ t("report.unreadable") }}</dt><dd>{{ report.stats.unreadable }}</dd>
+<dt>{{ t("report.timedOut") }}</dt><dd>{{ report.stats.timed_out }}</dd>
+</dl>
+</section>
+
+<footer class="muted">
+<p>{{ t("report.rulesCredit") }}</p>
+<p>{{ generated() }}</p>
+</footer>
+</main>
+</body>
+</html>

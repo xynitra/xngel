@@ -1,3 +1,5 @@
+pub mod html;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -106,7 +108,7 @@ mod tests {
         Finding { id: finding_id(FindingKind::File, location, None), kind: FindingKind::File, severity, location: location.into(), sha256: None, reason_key: "findings.yaraReason".into(), action_key: "findings.yaraAction".into(), rule: None }
     }
 
-    fn sample() -> Report {
+    pub(super) fn sample() -> Report {
         Report {
             format_version: FORMAT_VERSION,
             app_version: "0.1.0".into(),
