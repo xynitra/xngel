@@ -1,7 +1,9 @@
 #Requires -RunAsAdministrator
 param(
     [string]$Out = (Join-Path $env:TEMP 'xngel-smoke'),
-    [switch]$Full
+    [switch]$Full,
+    [string[]]$Path = @(),
+    [switch]$Open
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -13,8 +15,10 @@ try {
     cargo build --release --manifest-path (Join-Path $root 'Cargo.toml')
     if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
     $exe = Join-Path $root 'target\release\xngel.exe'
-    $scanArgs = @('scan', '--no-open', '--out', $Out)
+    $scanArgs = @('scan', '--out', $Out)
+    if (-not $Open) { $scanArgs += '--no-open' }
     if ($Full) { $scanArgs += '--full' }
+    foreach ($item in $Path) { $scanArgs += '--path', $item }
     $started = Get-Date
     $time = Measure-Command { & $exe @scanArgs | Out-Host }
     $code = $LASTEXITCODE
@@ -22,14 +26,18 @@ try {
     if (-not $json) { throw "no JSON report in $Out" }
     $report = Get-Content -Path $json.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
     $allowed = @('S-1-5-18', 'S-1-5-32-544')
-    $acl = Get-Acl -Path (Join-Path $env:ProgramData 'Xngel')
+    $dataDir = Join-Path $env:ProgramData 'Xngel'
+    $acl = Get-Acl -Path $dataDir
     $sids = $acl.Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+    $reportSids = (Get-Acl -Path (Join-Path $dataDir 'reports')).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value }
     $checks = [ordered]@{
         'exit code 0 or 1' = $code -in 0, 1
         'formatVersion 1' = $report.formatVersion -eq 1
         'rules current' = $report.rules.state -eq 'current'
         'files scanned' = $report.stats.scanned -gt 0
         'data dir only SYSTEM and Administrators' = $acl.AreAccessRulesProtected -and -not ($sids | Where-Object { $_ -notin $allowed })
+        'data dir owned by Administrators' = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-32-544'
+        'reports readable by signed-in users' = 'S-1-5-11' -in $reportSids
     }
     foreach ($check in $checks.GetEnumerator()) {
         Write-Output ('{0} {1}' -f $(if ($check.Value) { 'OK  ' } else { 'FAIL' }), $check.Key)

@@ -85,7 +85,7 @@ pub fn is_cloud_placeholder(attributes: u32) -> bool {
 
 fn walk(targets: &ScanTargets, cfg: &Config, sender: &Sender<PathBuf>, counters: &Counters) {
     for root in &targets.roots {
-        let entries = WalkDir::new(root).follow_links(false).into_iter().filter_entry(|e| !(e.file_type().is_dir() && targets.is_skipped(e.path())));
+        let entries = WalkDir::new(root).follow_links(false).into_iter().filter_entry(|e| !(e.file_type().is_dir() && targets.is_skipped(e.path(), e.depth())));
         for entry in entries {
             let Ok(entry) = entry else {
                 counters.unreadable.fetch_add(1, Ordering::Relaxed);
@@ -154,6 +154,10 @@ mod tests {
 
     use sha2::{Digest, Sha256};
     use tempfile::tempdir;
+    use windows::{
+        Win32::Storage::FileSystem::{FILE_ATTRIBUTE_OFFLINE, SetFileAttributesW},
+        core::HSTRING,
+    };
 
     use super::*;
     use crate::{
@@ -230,6 +234,25 @@ mod tests {
         let root = d.path().join("root");
         put(&root.join("x/Code Cache/f"), MARKER);
         assert!(run(&root, &config(d.path())).matches.is_empty());
+    }
+
+    #[test]
+    fn explicit_root_named_like_cache_is_scanned() {
+        let d = tempdir().unwrap();
+        let root = d.path().join("Cache");
+        put(&root.join("m.txt"), MARKER);
+        assert_eq!(run(&root, &config(d.path())).matches.len(), 1);
+    }
+
+    #[test]
+    fn offline_file_is_counted_cloud_only() {
+        let d = tempdir().unwrap();
+        let root = d.path().join("root");
+        let file = root.join("cloud.txt");
+        put(&file, MARKER);
+        unsafe { SetFileAttributesW(&HSTRING::from(file.as_os_str()), FILE_ATTRIBUTE_OFFLINE) }.unwrap();
+        let s = run(&root, &config(d.path()));
+        assert_eq!((s.stats.cloud_only, s.stats.scanned, s.matches.len()), (1, 0, 0));
     }
 
     #[test]

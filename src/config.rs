@@ -11,11 +11,12 @@ use anyhow::{Context, bail};
 use serde::Deserialize;
 use windows::{
     Win32::{
-        Foundation::{HLOCAL, LocalFree},
+        Foundation::{HLOCAL, LocalFree, WIN32_ERROR},
         Security::{
             ACL,
-            Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW},
-            DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+            Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, ProgressInvokeNever, SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW, TreeResetNamedSecurityInfoW},
+            DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetSecurityDescriptorOwner, OBJECT_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
+            UNPROTECTED_DACL_SECURITY_INFORMATION,
         },
         System::Environment::ExpandEnvironmentStringsW,
     },
@@ -23,6 +24,8 @@ use windows::{
 };
 
 const ADMIN_ONLY_SDDL: &str = "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+const ADMIN_OWNER_SDDL: &str = "O:BA";
+const USERS_READ_SDDL: &str = "D:AI(A;OICI;FR;;;AU)";
 const CONFIG_FILE: &str = "config.toml";
 const MIB: u64 = 1024 * 1024;
 const DAY_SECS: u64 = 86_400;
@@ -62,8 +65,13 @@ impl Default for FileSettings {
 }
 
 impl Config {
-    pub fn load() -> anyhow::Result<Config> {
-        Self::from_dir(expand_path("%ProgramData%").join("Xngel"))
+    pub fn open(data_dir: PathBuf) -> anyhow::Result<Config> {
+        fs::create_dir_all(&data_dir).with_context(|| format!("cannot create {}", data_dir.display()))?;
+        restrict_to_admins(&data_dir)?;
+        let cfg = Config::from_dir(data_dir)?;
+        cfg.create_dirs()?;
+        share_reports(&cfg.reports_dir())?;
+        Ok(cfg)
     }
 
     pub fn from_dir(data_dir: PathBuf) -> anyhow::Result<Config> {
@@ -105,6 +113,10 @@ impl Config {
     }
 }
 
+pub fn data_dir() -> PathBuf {
+    expand_path("%ProgramData%").join("Xngel")
+}
+
 pub fn expand_path(template: &str) -> PathBuf {
     let source = HSTRING::from(template);
     let needed = unsafe { ExpandEnvironmentStringsW(&source, None) };
@@ -116,19 +128,32 @@ pub fn expand_path(template: &str) -> PathBuf {
     }
 }
 
-pub fn restrict_to_admins(dir: &Path) -> anyhow::Result<()> {
-    apply_dacl(dir, ADMIN_ONLY_SDDL)
+fn restrict_to_admins(dir: &Path) -> anyhow::Result<()> {
+    apply_dacl(dir, ADMIN_ONLY_SDDL)?;
+    reset_tree(dir, ADMIN_OWNER_SDDL, OWNER_SECURITY_INFORMATION)
+}
+
+fn share_reports(dir: &Path) -> anyhow::Result<()> {
+    with_descriptor(dir, USERS_READ_SDDL, |name, _, dacl| unsafe { SetNamedSecurityInfoW(name, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | UNPROTECTED_DACL_SECURITY_INFORMATION, None, None, dacl, None) })
 }
 
 fn apply_dacl(dir: &Path, sddl: &str) -> anyhow::Result<()> {
+    reset_tree(dir, sddl, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION)
+}
+
+fn reset_tree(dir: &Path, sddl: &str, info: OBJECT_SECURITY_INFORMATION) -> anyhow::Result<()> {
+    with_descriptor(dir, sddl, |name, owner, dacl| unsafe { TreeResetNamedSecurityInfoW(name, SE_FILE_OBJECT, info, owner, None, dacl, None, false, None, ProgressInvokeNever, None) })
+}
+
+fn with_descriptor(dir: &Path, sddl: &str, apply: impl FnOnce(&HSTRING, Option<PSID>, Option<*const ACL>) -> WIN32_ERROR) -> anyhow::Result<()> {
     unsafe {
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         ConvertStringSecurityDescriptorToSecurityDescriptorW(&HSTRING::from(sddl), SDDL_REVISION_1, &mut descriptor, None)?;
         let (mut present, mut defaulted) = (BOOL::default(), BOOL::default());
-        let mut dacl: *mut ACL = std::ptr::null_mut();
-        let result = GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted).map(|()| {
-            SetNamedSecurityInfoW(&HSTRING::from(dir.as_os_str()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, None, None, Some(dacl), None)
-        });
+        let (mut dacl, mut owner) = (std::ptr::null_mut::<ACL>(), PSID::default());
+        let result = GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted)
+            .and_then(|()| GetSecurityDescriptorOwner(descriptor, &mut owner, &mut defaulted))
+            .map(|()| apply(&HSTRING::from(dir.as_os_str()), Some(owner), Some(dacl.cast_const())));
         LocalFree(Some(HLOCAL(descriptor.0)));
         result?.ok().with_context(|| format!("cannot set permissions on {}", dir.display()))
     }
@@ -219,14 +244,48 @@ mod tests {
     }
 
     #[test]
-    fn restrict_to_admins_sets_protected_admin_acl() {
+    fn admin_dacl_is_protected_and_inherited() {
         let d = tempdir().unwrap();
         let child = d.path().join("rules");
         fs::create_dir(&child).unwrap();
-        restrict_to_admins(d.path()).unwrap();
+        apply_dacl(d.path(), ADMIN_ONLY_SDDL).unwrap();
         let (parent, inherited) = (dacl_of(d.path()), dacl_of(&child));
         apply_dacl(d.path(), "D:(A;OICI;FA;;;WD)").unwrap();
         assert_eq!(parent, "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)");
         assert_eq!(inherited, "D:AI(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)");
+    }
+
+    #[test]
+    fn apply_dacl_resets_protected_children() {
+        let d = tempdir().unwrap();
+        let child = d.path().join("rules");
+        fs::create_dir(&child).unwrap();
+        apply_dacl(&child, "D:P(A;OICI;FA;;;WD)").unwrap();
+        apply_dacl(d.path(), ADMIN_ONLY_SDDL).unwrap();
+        let got = dacl_of(&child);
+        apply_dacl(d.path(), "D:(A;OICI;FA;;;WD)").unwrap();
+        assert_eq!(got, "D:AI(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)");
+    }
+
+    #[test]
+    fn share_reports_lets_users_read() {
+        let d = tempdir().unwrap();
+        let reports = d.path().join("reports");
+        fs::create_dir(&reports).unwrap();
+        apply_dacl(d.path(), ADMIN_ONLY_SDDL).unwrap();
+        share_reports(&reports).unwrap();
+        let got = dacl_of(&reports);
+        apply_dacl(d.path(), "D:(A;OICI;FA;;;WD)").unwrap();
+        assert_eq!(got, "D:AI(A;OICI;FR;;;AU)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)");
+    }
+
+    #[test]
+    fn open_secures_dir_before_reading_config() {
+        let d = tempdir().unwrap();
+        fs::write(d.path().join("config.toml"), "threads = 0").unwrap();
+        assert!(Config::open(d.path().into()).is_err());
+        let got = dacl_of(d.path());
+        apply_dacl(d.path(), "D:(A;OICI;FA;;;WD)").unwrap();
+        assert_eq!(got, ADMIN_ONLY_SDDL);
     }
 }

@@ -1,4 +1,5 @@
 use std::{
+    path::PathBuf,
     process::Command,
     time::{Duration, Instant},
 };
@@ -45,7 +46,7 @@ pub fn scan(args: &ScanArgs, cfg: &Config) -> u8 {
         eprintln!("{}", loaded.status.message());
     }
     let (mode, targets) = scan_targets(args, cfg);
-    let (file_scan, not_checked) = match &loaded.rules {
+    let (file_scan, mut not_checked) = match &loaded.rules {
         Some(rules) => (scan_with_spinner(rules, &targets, cfg), Vec::new()),
         None => {
             let detail = match &loaded.status {
@@ -55,6 +56,7 @@ pub fn scan(args: &ScanArgs, cfg: &Config) -> u8 {
             (FileScan { matches: Vec::new(), stats: Default::default() }, vec![NotChecked { area_key: "report.notChecked.yara".into(), detail }])
         }
     };
+    not_checked.extend(missing_roots(&targets.roots));
     let report = Report {
         format_version: FORMAT_VERSION,
         app_version: env!("CARGO_PKG_VERSION").into(),
@@ -89,6 +91,10 @@ pub fn scan(args: &ScanArgs, cfg: &Config) -> u8 {
 
 pub fn findings_from(matches: &[FileMatch], cfg: &Config) -> Vec<Finding> {
     matches.iter().flat_map(|m| m.rules.iter().map(|rule| Finding::from_yara(&m.path, &m.sha256, rule.clone(), cfg))).collect()
+}
+
+fn missing_roots(roots: &[PathBuf]) -> Vec<NotChecked> {
+    roots.iter().filter(|root| !root.exists()).map(|root| NotChecked { area_key: "report.notChecked.missingPath".into(), detail: root.display().to_string() }).collect()
 }
 
 fn scan_targets(args: &ScanArgs, cfg: &Config) -> (ScanMode, ScanTargets) {
@@ -127,8 +133,6 @@ fn has_desktop() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use tempfile::tempdir;
 
     use super::*;
@@ -146,5 +150,14 @@ mod tests {
         let f = findings_from(&matches, &cfg);
         assert_eq!(f.len(), 2);
         assert_ne!(f[0].id, f[1].id);
+    }
+
+    #[test]
+    fn missing_roots_are_not_checked() {
+        let d = tempdir().unwrap();
+        let missing = d.path().join("missing");
+        let got = missing_roots(&[d.path().to_path_buf(), missing.clone()]);
+        assert_eq!(got, vec![NotChecked { area_key: "report.notChecked.missingPath".into(), detail: missing.display().to_string() }]);
+        assert_ne!(t!("report.notChecked.missingPath"), "report.notChecked.missingPath");
     }
 }

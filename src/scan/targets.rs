@@ -1,6 +1,6 @@
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::{self, Component, Path, PathBuf, Prefix},
 };
 
 use serde::Deserialize;
@@ -31,8 +31,8 @@ pub struct ScanTargets {
 }
 
 impl ScanTargets {
-    pub fn is_skipped(&self, dir: &Path) -> bool {
-        let named = dir.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    pub fn is_skipped(&self, dir: &Path, depth: usize) -> bool {
+        let named = dir.file_name().filter(|_| depth > 0).map(|n| n.to_string_lossy().to_lowercase());
         named.is_some_and(|n| self.skip_dir_names.iter().any(|s| s.to_lowercase() == n)) || {
             let dir = lower(dir);
             self.skip_paths.iter().any(|p| dir.starts_with(lower(p)))
@@ -85,10 +85,21 @@ pub fn fixed_drives() -> Vec<PathBuf> {
 
 fn finish(spec: &TargetSpec, roots: Vec<PathBuf>, expand: &dyn Fn(&str) -> PathBuf, data_dir: &Path) -> ScanTargets {
     ScanTargets {
-        roots: prune_nested(roots.into_iter().map(|root| root.components().collect()).collect()),
+        roots: prune_nested(roots.iter().map(PathBuf::as_path).map(normalize).collect()),
         skip_dir_names: spec.skip_dir_names.clone(),
         skip_paths: spec.skip_paths.iter().map(|p| expand(p)).chain([data_dir.to_path_buf()]).collect(),
     }
+}
+
+fn normalize(root: &Path) -> PathBuf {
+    let absolute = path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
+    let mut parts = absolute.components();
+    if let Some(Component::Prefix(prefix)) = parts.next()
+        && let Prefix::VerbatimDisk(drive) = prefix.kind()
+    {
+        return PathBuf::from(format!("{}:", char::from(drive))).join(parts.as_path());
+    }
+    absolute
 }
 
 fn profiles(users_root: &Path, skip: &[String]) -> Vec<PathBuf> {
@@ -156,6 +167,15 @@ mod tests {
     }
 
     #[test]
+    fn roots_are_absolute() {
+        let d = tempdir().unwrap();
+        let expand = |s: &str| PathBuf::from(s);
+        let t = custom(&target_spec(), vec![PathBuf::from("rel"), PathBuf::from(r"\\?\C:\Windows\Temp")], &expand, d.path());
+        assert!(t.roots.contains(&std::env::current_dir().unwrap().join("rel")));
+        assert!(t.roots.contains(&PathBuf::from(r"C:\Windows\Temp")));
+    }
+
+    #[test]
     fn prune_nested_drops_children() {
         assert_eq!(prune_nested(vec!["C:\\a".into(), "c:\\A\\b".into(), "C:\\c".into()]), vec![PathBuf::from("C:\\a"), "C:\\c".into()]);
     }
@@ -163,7 +183,7 @@ mod tests {
     #[test]
     fn is_skipped_ignores_case() {
         let t = ScanTargets { roots: vec![], skip_dir_names: vec!["Code Cache".into()], skip_paths: vec!["C:\\ProgramData\\ESET".into()] };
-        assert!(t.is_skipped(Path::new("C:\\x\\code cache")) && t.is_skipped(Path::new("c:\\programdata\\eset\\updates")));
-        assert!(!t.is_skipped(Path::new("C:\\ProgramData\\ESETX")));
+        assert!(t.is_skipped(Path::new("C:\\x\\code cache"), 1) && t.is_skipped(Path::new("c:\\programdata\\eset\\updates"), 1));
+        assert!(!t.is_skipped(Path::new("C:\\ProgramData\\ESETX"), 1) && !t.is_skipped(Path::new("C:\\x\\Code Cache"), 0));
     }
 }

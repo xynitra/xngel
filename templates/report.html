@@ -96,7 +96,7 @@ footer { font-size: var(--text-sm); }
 
 <section>
 <h2>{{ t("report.findings") }}</h2>
-{% if report.findings.is_empty() %}
+{% if report.findings.is_empty() && report.not_checked.is_empty() %}
 <p class="panel ok">{{ t("report.noFindings") }}</p>
 {% endif %}
 {% for group in groups() %}

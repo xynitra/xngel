@@ -12,21 +12,14 @@ pub mod system;
 use clap::Parser;
 
 use cli::{Cli, Command};
-use config::{Config, restrict_to_admins};
+use config::{Config, data_dir};
 
 pub fn run() -> u8 {
     rust_i18n::set_locale("es");
     match Cli::parse().command {
-        Command::Scan(args) => prepare().map_or_else(report_error, |cfg| commands::scan(&args, &cfg)),
-        Command::Rules => prepare().map_or_else(report_error, |cfg| commands::rules(&cfg)),
+        Command::Scan(args) => Config::open(data_dir()).map_or_else(report_error, |cfg| commands::scan(&args, &cfg)),
+        Command::Rules => Config::open(data_dir()).map_or_else(report_error, |cfg| commands::rules(&cfg)),
     }
-}
-
-fn prepare() -> anyhow::Result<Config> {
-    let cfg = Config::load()?;
-    cfg.create_dirs()?;
-    restrict_to_admins(&cfg.data_dir)?;
-    Ok(cfg)
 }
 
 fn report_error(error: anyhow::Error) -> u8 {

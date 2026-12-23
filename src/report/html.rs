@@ -194,6 +194,12 @@ mod tests {
     }
 
     #[test]
+    fn nothing_found_needs_everything_checked() {
+        let report = Report { findings: vec![], ..full_sample() };
+        assert!(!render_html(&report).unwrap().contains(&*t!("report.noFindings")));
+    }
+
+    #[test]
     fn source_link_needs_https() {
         let mut report = full_sample();
         report.findings[0].rule.as_mut().unwrap().source = Some("javascript:alert(1)".into());

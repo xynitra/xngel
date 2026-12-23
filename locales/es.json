@@ -70,7 +70,8 @@
     "source": "Fuente",
     "notCheckedTitle": "No se pudo revisar",
     "notChecked": {
-      "yara": "Archivos: no se revisaron porque no hay reglas YARA"
+      "yara": "Archivos: no se revisaron porque no hay reglas YARA",
+      "missingPath": "Ruta no encontrada"
     },
     "skippedLarge": "Saltados por tamaño",
     "cloudOnly": "Solo en la nube",
