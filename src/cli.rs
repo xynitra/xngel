@@ -7,7 +7,13 @@ use rust_i18n::t;
 #[command(name = "xngel", about = t!("cli.about").to_string())]
 pub struct Cli {
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
+}
+
+impl Cli {
+    pub fn into_command(self) -> Command {
+        self.command.unwrap_or_else(|| Command::Scan(ScanArgs::default()))
+    }
 }
 
 #[derive(Subcommand)]
@@ -18,7 +24,7 @@ pub enum Command {
     Rules,
 }
 
-#[derive(Args)]
+#[derive(Args, Default)]
 pub struct ScanArgs {
     #[arg(long, conflicts_with = "paths", help = t!("cli.full").to_string())]
     pub full: bool,
@@ -39,13 +45,25 @@ mod tests {
 
     #[test]
     fn scan_defaults_to_quick() {
-        let Command::Scan(a) = Cli::try_parse_from(["xngel", "scan"]).unwrap().command else { panic!() };
+        let Command::Scan(a) = Cli::try_parse_from(["xngel", "scan"]).unwrap().into_command() else { panic!() };
         assert!(!a.full && a.paths.is_empty() && a.out.is_none() && !a.no_open);
     }
 
     #[test]
+    fn no_command_runs_quick_scan() {
+        let Command::Scan(a) = Cli::try_parse_from(["xngel"]).unwrap().into_command() else { panic!() };
+        assert!(!a.full && a.paths.is_empty() && a.out.is_none() && !a.no_open);
+    }
+
+    #[test]
+    fn press_enter_is_translated() {
+        rust_i18n::set_locale("es");
+        assert_ne!(t!("cli.pressEnter"), "cli.pressEnter");
+    }
+
+    #[test]
     fn path_repeats() {
-        let Command::Scan(a) = Cli::try_parse_from(["xngel", "scan", "--path", "D:\\a", "--path", "E:\\"]).unwrap().command else { panic!() };
+        let Command::Scan(a) = Cli::try_parse_from(["xngel", "scan", "--path", "D:\\a", "--path", "E:\\"]).unwrap().into_command() else { panic!() };
         assert_eq!(a.paths.len(), 2);
     }
 

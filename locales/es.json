@@ -7,8 +7,8 @@
     "path": "Revisa solo esta carpeta (se puede repetir)",
     "out": "Copia el informe también a esta carpeta",
     "noOpen": "No abre el informe al terminar",
-    "rules": "Baja ahora las reglas al día"
-  },
+    "rules": "Baja ahora las reglas al día",
+    "pressEnter": "Presiona Enter para cerrar esta ventana"  },
   "scan": {
     "progress": "Archivos revisados: %{count}"
   },

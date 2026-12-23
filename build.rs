@@ -9,5 +9,6 @@ fn main() {
         resource.compile().expect("unable to embed the icon");
     }
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=locales");
     println!("cargo:rerun-if-changed=assets/xngel.ico");
 }

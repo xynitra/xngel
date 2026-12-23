@@ -17,7 +17,7 @@ Es un solo `.exe` que se lleva en un USB: no se instala.
 
 ## Uso
 
-Se corre desde una consola de administrador (el `.exe` lo pide al abrirse).
+Con doble clic en `xngel.exe` hace la revisión rápida, abre el informe y espera Enter antes de cerrar la ventana. Desde una consola de administrador (el `.exe` lo pide al abrirse) se usan los comandos:
 
 | Comando | Qué hace |
 |---|---|
