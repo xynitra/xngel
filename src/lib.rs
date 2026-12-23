@@ -17,7 +17,7 @@ use config::{Config, restrict_to_admins};
 pub fn run() -> u8 {
     rust_i18n::set_locale("es");
     match Cli::parse().command {
-        Command::Scan(_) => 0,
+        Command::Scan(args) => prepare().map_or_else(report_error, |cfg| commands::scan(&args, &cfg)),
         Command::Rules => prepare().map_or_else(report_error, |cfg| commands::rules(&cfg)),
     }
 }

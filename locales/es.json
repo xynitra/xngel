@@ -9,6 +9,9 @@
     "noOpen": "No abre el informe al terminar",
     "rules": "Baja ahora las reglas al día"
   },
+  "scan": {
+    "progress": "Archivos revisados: %{count}"
+  },
   "findings": {
     "yaraReason": "El archivo coincide con una regla YARA que describe malware o herramientas de ataque",
     "yaraAction": "Revisa de dónde vino el archivo y pásale el antivirus; si no lo reconoces, bórralo o ponlo en cuarentena"
@@ -74,6 +77,7 @@
     "unreadable": "No se pudieron leer",
     "timedOut": "Tiempo agotado",
     "rulesCredit": "Las reglas vienen de YARA Forge. Cada hallazgo indica el autor y la licencia de su regla.",
-    "generated": "Generado por Xngel %{version}"
+    "generated": "Generado por Xngel %{version}",
+    "savedAt": "Informe guardado en %{path}"
   }
 }
