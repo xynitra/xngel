@@ -21,9 +21,9 @@
 | 3. Hallazgos | Diego | tras 2 |
 | 4. Reglas de YARA Forge | Diego | tras 3 |
 | 5. Recorrido y escaneo | Diego | tras 4 |
-| 6. Datos de la PC | Jahir | tras 1, en paralelo con 2 a 5 |
+| 6. Datos de la PC | Diego | tras 1, en paralelo con 2 a 5 |
 | 7. Informe: modelo, JSON y guardado | Diego | tras 5 y 6 |
-| 8. Informe HTML | Jahir | tras 7 |
+| 8. Informe HTML | Diego | tras 7 |
 | 9. Comando scan de punta a punta | Diego | tras 8 |
 | 10. Firma, licencias y release | Diego | tras 9 |
 
@@ -321,7 +321,7 @@ pub fn is_cloud_placeholder(attributes: u32) -> bool;   // OFFLINE 0x1000, RECAL
 - [ ] **Step 4:** `cargo test scan` → PASS.
 - [ ] **Step 5: Commit** `feat: file walk and yara scan`
 
-### Task 6: Datos de la PC (Jahir)
+### Task 6: Datos de la PC
 
 **Files:** Create `src/system.rs`; Modify `src/lib.rs`
 
@@ -425,7 +425,7 @@ pub fn save(report: &Report, html: &str, dir: &Path, extra: Option<&Path>) -> an
 - [ ] **Step 4:** `cargo test report` → PASS.
 - [ ] **Step 5: Commit** `feat: report model and json`
 
-### Task 8: Informe HTML (Jahir)
+### Task 8: Informe HTML
 
 **Files:** Create `src/report/html.rs`, `templates/report.html`; Modify `src/report/mod.rs`, `locales/es.json`
 
@@ -433,7 +433,7 @@ pub fn save(report: &Report, html: &str, dir: &Path, extra: Option<&Path>) -> an
 - Consumes: `Report` y todo lo que lleva adentro (Tareas 3 a 7).
 - Produces: `pub fn render_html(report: &Report) -> anyhow::Result<String>;`
 - Plantilla askama `#[template(path = "report.html")] struct ReportPage<'a> { report: &'a Report }` con el método `fn t(&self, key: &str) -> String` (en la plantilla, `{{ t("report.title") }}`). askama escapa todo por defecto en `.html`: no usar `|safe` con nada que venga de la PC.
-- Lo que tiene que mostrar (el diseño lo decide Jahir):
+- Lo que tiene que mostrar (el diseño queda abierto):
   - Cabecera: PC, Windows y build, antivirus (activo, al día), Smart App Control (si está encendido, que diga que hay que apagarlo durante el mantenimiento), estado y release de las reglas, modo, carpetas revisadas, duración y conteos.
   - Hallazgos agrupados de alta a info. En cada uno: regla, descripción, autor, licencia (sin licencia: «Licencia no indicada» y el enlace a la fuente), enlace a la fuente, ruta, SHA-256, por qué y qué hacer. Autor y licencia son obligatorios: DRL 1.1 y CC BY lo piden.
   - «No se pudo revisar» y los contadores (saltados por tamaño, solo en la nube, ilegibles, tiempo agotado).
