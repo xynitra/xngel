@@ -6,6 +6,7 @@ pub mod config;
 pub mod findings;
 pub mod rules;
 pub mod scan;
+pub mod system;
 
 use clap::Parser;
 
