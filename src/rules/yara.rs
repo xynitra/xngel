@@ -144,7 +144,7 @@ pub fn rule_ref(rule: &yara_x::Rule) -> RuleRef {
         name: rule.identifier().to_owned(),
         description: text("description"),
         author: text("author").unwrap_or_else(|| "unknown".to_owned()),
-        license: LICENSE_KEYS.into_iter().find_map(|key| text(key)),
+        license: LICENSE_KEYS.into_iter().find_map(&text),
         source: text("source_url"),
         score: rule.metadata().find_map(|(name, value)| match value {
             MetaValue::Integer(n) if name == "score" => Some(n),

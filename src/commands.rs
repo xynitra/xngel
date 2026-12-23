@@ -78,10 +78,11 @@ pub fn scan(args: &ScanArgs, cfg: &Config) -> u8 {
     };
     println!("{}", t!("report.savedAt", path = saved.html.display()));
     println!("{}", t!("report.savedAt", path = saved.json.display()));
-    if !args.no_open && has_desktop() {
-        if let Err(error) = Command::new("explorer.exe").arg(&saved.html).spawn() {
-            eprintln!("cannot open {}: {error}", saved.html.display());
-        }
+    if !args.no_open
+        && has_desktop()
+        && let Err(error) = Command::new("explorer.exe").arg(&saved.html).spawn()
+    {
+        eprintln!("cannot open {}: {error}", saved.html.display());
     }
     report.exit_code()
 }
